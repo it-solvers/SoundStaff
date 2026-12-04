@@ -200,6 +200,12 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     osmd.cursor.reset()
     cursorIdx.current = 0
     osmd.cursor.show()
+    // 끌 수 있다는 표시: 손바닥 모양, 테두리, 마우스를 올리면 나오는 설명
+    const el = osmd.cursor.cursorElement
+    el.style.cursor = 'grab'
+    el.style.borderRadius = '4px'
+    el.style.boxShadow = '0 0 0 1.5px #bbf7d0, 0 0 6px 1px rgba(22,163,74,0.8)'
+    el.title = t.panel.dragTitle
   }
 
   function hideCursor() {
@@ -289,6 +295,11 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     } else if (!p || p.state === 'stopped') startPlayer(sec)
   }
 
+  const [grabbing, setGrabbing] = useState(false)
+  useEffect(() => {
+    const el = osmdRef.current?.cursor?.cursorElement
+    if (el) el.style.cursor = grabbing ? 'grabbing' : 'grab'
+  }, [grabbing])
   const dragRef = useRef<{
     onBar: boolean
     x: number
@@ -313,6 +324,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     if (!d || !d.onBar || !p) return
     if (!d.dragging && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) {
       d.dragging = true
+      setGrabbing(true)
       d.wasPlaying = p.state === 'playing'
       if (d.wasPlaying) d.paused = p.pause() // 끄는 동안은 소리를 멈추고 막대만 따라가게 한다
     }
@@ -328,6 +340,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
   function onScoreUp(e: React.PointerEvent<HTMLDivElement>) {
     const d = dragRef.current
     dragRef.current = null
+    setGrabbing(false)
     if (!d) return
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
     const p = playerRef.current
@@ -519,6 +532,11 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
         </button>
         {status === 'loading' && <span className="text-slate-400">{t.panel.drawing}</span>}
       </div>
+      {(playState === 'playing' || playState === 'paused') && (
+        <p className="mb-2 text-xs text-emerald-300" data-testid="drag-hint">
+          {t.panel.dragHint}
+        </p>
+      )}
       {notice && (
         <p className="mb-2 text-xs text-amber-300" role="status" data-testid="play-notice">
           {notice}
@@ -539,7 +557,10 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
         onPointerDown={onScoreDown}
         onPointerMove={onScoreMove}
         onPointerUp={onScoreUp}
-        onPointerCancel={() => (dragRef.current = null)}
+        onPointerCancel={() => {
+          dragRef.current = null
+          setGrabbing(false)
+        }}
         data-testid="score-box"
       >
         <div ref={hostRef} data-testid="score-view" />

@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.60.1',
+    date: '2026-12-05',
+    changes: [
+      '[화면] 재생 중 초록 막대에 테두리·빛을 넣고 마우스를 올리면 손바닥 모양과 설명이 나오게 함. 재생 중에는 끌어서 옮길 수 있다는 안내 문구도 보여 줌',
+    ],
+  },
+  {
     version: '1.60.0',
     date: '2026-12-05',
     changes: [
