@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.55.0',
+    date: '2026-12-05',
+    changes: [
+      '[악보] 코드 이름 표기를 추가함. 악보 맨 위 보표 위에 C, Am7 같은 코드 이름을 적음 (타악기를 뺀 모든 악기의 음에서 2박마다 추정, 설정에서 끌 수 있음. MIDI와 음원 분석 모두 적용, MusicXML·PDF에도 담김)',
+    ],
+  },
+  {
     version: '1.54.0',
     date: '2026-11-25',
     changes: ['[악보] PDF의 워터마크를 없앰. 아래의 상업적 사용 금지 문구는 그대로 둠'],

@@ -1,4 +1,5 @@
 import type { Ottava } from './notation'
+import type { ChordMark } from './chords'
 import type { VoiceMeasure } from '../midi/measures'
 import type { MeasureSpec } from '../midi/quantize'
 import type { TempoChange, TimeSignatureChange } from '../midi/types'
@@ -35,6 +36,8 @@ export interface ScoreSettings {
   excludedTracks?: number[]
   /** 재생할 때만 소리를 끌 트랙 번호 목록 (악보에는 그대로 있다) */
   mutedTracks?: number[]
+  /** 보표 위에 코드 이름을 적을지 (기본 켬) */
+  chords?: boolean
 }
 
 /** 보표 하나. 피아노는 한 파트에 보표 2개(오른손 높은음자리표, 왼손 낮은음자리표) */
@@ -74,6 +77,8 @@ export interface ScoreModel {
   /** 마디 번호(0부터) → 그 마디에서 시작하는 템포 */
   tempoByMeasure: Map<number, number>
   parts: PartModel[]
+  /** 보표 위에 적을 코드 이름 (없으면 적지 않음) */
+  chords?: ChordMark[]
 }
 
 export interface PartReport {

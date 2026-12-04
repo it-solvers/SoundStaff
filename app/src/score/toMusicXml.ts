@@ -2,6 +2,7 @@ import { t } from '../text'
 import { startsTie, stopsTie, type Piece } from '../midi/measures'
 import { drumSound } from '../midi/percussion'
 import { abbreviations } from './abbreviation'
+import { harmonyXml, type ChordMark } from './chords'
 import { MEASURES_PER_LINE } from './pdfSettings'
 import { restRuns, visibleMeasures } from './restRuns'
 import type { PartModel, ScoreModel } from './types'
@@ -145,6 +146,8 @@ function partXml(
   isFirstPart: boolean,
   scale: number,
   runs: Map<number, number>,
+  /** 이 파트의 첫 보표 위에 적을 코드 (코드를 적는 파트만) */
+  chords: ChordMark[] = [],
 ): string {
   // 한 줄에 4칸: 묶은 쉬는 마디는 한 칸으로 센다
   const breaks = new Set(
@@ -189,20 +192,33 @@ function partXml(
       const voices = staff.layout[mi]
       const stemmed = voices.length > 1 || !!part.percussion
       const staffNo = multi ? si + 1 : null
+      // 코드 이름은 첫 보표의 첫 성부에, 음표 사이 알맞은 위치에 적는다 (음표 안쪽이면 offset으로 어긋난 거리를 적는다)
+      const marks = si === 0 ? chords.filter((c) => c.measure === mi) : []
       for (const vm of voices) {
         const voiceNo = vm.voice + (multi ? si * VOICES_PER_STAFF : 0)
         // 발(2성부)만 치는 타악기 마디에서는 1성부의 빈 온쉼표를 감춘다
         const hidden = vm.voice > 1 || (!!part.percussion && vm.wholeRest && voices.length > 1)
+        const mine = vm === voices[0] ? marks : []
         if (vm.wholeRest) {
           chunks.push(
-            `<note${hidden ? ' print-object="no"' : ''}><rest measure="yes"/><duration>${spec.length * scale}</duration><voice>${voiceNo}</voice>${staffNo ? `<staff>${staffNo}</staff>` : ''}</note>`,
+            mine.map((c) => harmonyXml(c, model.key.fifths, Math.round(c.step * scale))).join('') +
+              `<note${hidden ? ' print-object="no"' : ''}><rest measure="yes"/><duration>${spec.length * scale}</duration><voice>${voiceNo}</voice>${staffNo ? `<staff>${staffNo}</staff>` : ''}</note>`,
           )
         } else {
           const stem = stemmed ? `<stem>${vm.voice % 2 === 1 ? 'up' : 'down'}</stem>` : ''
           const drumPart = part.percussion ? part.id : null
+          let pos = 0
           chunks.push(
             vm.pieces
-              .map((p) => noteXml(p, voiceNo, model.key.fifths, stem, hidden, staffNo, drumPart, scale))
+              .map((p) => {
+                const end = pos + p.duration
+                const here = mine.filter((c) => c.step < end - 1e-6 && c.step >= pos - 1e-6)
+                const xml =
+                  here.map((c) => harmonyXml(c, model.key.fifths, Math.round((c.step - pos) * scale))).join('') +
+                  noteXml(p, voiceNo, model.key.fifths, stem, hidden, staffNo, drumPart, scale)
+                pos = end
+                return xml
+              })
               .join(''),
           )
         }
@@ -265,6 +281,8 @@ export function toMusicXml(model: ScoreModel, options: { groupRests?: boolean } 
     p.staves.some((s) => s.layout.some((vs) => vs.some((v) => v.pieces.some((x) => x.triplet)))),
   )
   const scale = hasTriplet ? 3 : 1
+  // 코드 이름은 타악기가 아닌 첫 파트에 적는다
+  const chordPart = model.parts.findIndex((p) => !p.percussion)
   const partList = model.parts
     .map((p, i) =>
       p.percussion
@@ -291,7 +309,9 @@ export function toMusicXml(model: ScoreModel, options: { groupRests?: boolean } 
         `<credit-words default-x="1115" default-y="1560" justify="right" valign="top" font-family="${TITLE_FONT}" font-size="12">${escapeXml(model.composer)}</credit-words></credit>`
       : '') +
     `<part-list>${partList}</part-list>\n` +
-    model.parts.map((p, i) => partXml(p, model, i === 0, scale, runs)).join('\n') +
+    model.parts
+      .map((p, i) => partXml(p, model, i === 0, scale, runs, i === chordPart ? (model.chords ?? []) : []))
+      .join('\n') +
     `\n</score-partwise>\n`
   )
 }

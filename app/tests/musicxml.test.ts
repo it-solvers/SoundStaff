@@ -446,3 +446,34 @@ describe('만들 수 없는 파일의 오류 안내', () => {
     )
   })
 })
+
+describe('코드 이름 표기', () => {
+  const notes: [number, number, number][] = [
+    [0, 8, 48],
+    [0, 8, 52],
+    [0, 8, 55], // C
+    [8, 8, 53],
+    [8, 8, 57],
+    [8, 8, 60], // F
+  ]
+  const build = (chords?: boolean) => {
+    const i = info([track(0, 'A', notes)])
+    return buildInstrumentScore(i, { ...defaultSettings(i), chords })
+  }
+
+  it('보표 위에 코드가 적히고 음표 앞에 놓인다', () => {
+    const r = build()
+    const root = parse(r.xml)
+    const kinds = all(root, 'harmony').map((h) => `${text(all(h, 'root')[0], 'root-step')}${text(h, 'kind')}`)
+    expect(kinds).toEqual(['Cmajor', 'Fmajor'])
+    // 둘째 코드는 둘째 음표 묶음 앞에 있고 offset이 없다
+    expect(r.xml).toMatch(/<harmony[^>]*>.*?F.*?<\/harmony><note>/)
+    expect(r.model.chords).toHaveLength(2)
+  })
+
+  it('끄면 적지 않는다', () => {
+    const r = build(false)
+    expect(r.xml).not.toContain('<harmony')
+    expect(r.model.chords).toBeUndefined()
+  })
+})

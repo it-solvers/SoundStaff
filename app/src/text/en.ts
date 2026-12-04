@@ -227,6 +227,10 @@ export const en: Messages = {
       label: 'Simplify for reading',
       desc: 'Writes each staff as a single voice and shortens overlapping notes to where the next note starts. Separate percussion tracks are combined into drum set and hand percussion staves. No notes are removed, but long ringing notes are written shorter and played that way. Turn off to keep the original lengths.',
     },
+    chords: {
+      label: 'Show chord names',
+      desc: 'Writes chord names such as C or Am7 above the top staff. They are estimated from the notes of all pitched instruments for every two beats (every measure in short measures), so treat them as a guide. Notes from audio analysis are less accurate, so the chords may be off.',
+    },
     timeSignature: 'Time signature',
     beatsTop: 'Time signature, top number',
     beatsBottom: 'Time signature, bottom number',

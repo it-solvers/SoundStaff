@@ -34,6 +34,8 @@ export interface SettingsOverride {
   excludedTracks?: number[]
   /** 재생할 때 소리를 끌 악기(트랙 번호) */
   mutedTracks?: number[]
+  /** 코드 이름 표기 (false면 끔) */
+  chords?: boolean
 }
 
 export const TEMPO_MIN = 20
@@ -81,6 +83,7 @@ export function applySettings(info: MidiFileInfo, o: SettingsOverride = {}): Sco
     trackOrder: o.trackOrder,
     excludedTracks: o.excludedTracks,
     mutedTracks: o.mutedTracks,
+    chords: o.chords ?? true,
   }
 }
 

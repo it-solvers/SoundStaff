@@ -1,3 +1,4 @@
+import { estimateChords } from './chords'
 import {
   fitMinorToVoices,
   fitToVoices,
@@ -372,6 +373,7 @@ export function buildInstrumentScore(info: MidiFileInfo, settings: ScoreSettings
     grid: p.grid.measures,
     tempoByMeasure: p.tempoByMeasure,
     parts,
+    ...(settings.chords === false ? {} : { chords: estimateChords(parts, p.grid.measures, settings.key) }),
   }
   return finish(model, { parts: partReports, warnings })
 }
