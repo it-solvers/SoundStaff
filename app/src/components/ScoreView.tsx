@@ -103,7 +103,7 @@ function draw(
       steps.push(it.currentTimeStamp.RealValue * 16)
       // 칸마다 커서의 화면 위치를 적어 둔다 (악보를 눌렀을 때 어느 칸인지 찾는 데 쓴다)
       found.push({
-        x: parseFloat(style.left) || 0,
+        x: (parseFloat(style.left) || 0) + (parseFloat(style.width) || 0) / 2, // 막대의 가운데
         y: (parseFloat(style.top) || 0) + extra,
         h: parseFloat(style.height) || 0,
       })
@@ -206,6 +206,9 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     el.style.borderRadius = '4px'
     el.style.boxShadow = '0 0 0 1.5px #bbf7d0, 0 0 6px 1px rgba(22,163,74,0.8)'
     el.title = t.panel.dragTitle
+    el.draggable = false // 막대는 그림(<img>)이라 그대로 두면 브라우저가 "그림 끌기"를 시작해 누르기·끌기가 취소된다
+    el.style.userSelect = 'none'
+    el.style.setProperty('-webkit-user-drag', 'none')
   }
 
   function hideCursor() {
@@ -281,7 +284,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     const el = osmdRef.current?.cursor?.cursorElement
     if (!el) return false
     const r = el.getBoundingClientRect()
-    return clientX >= r.left - 10 && clientX <= r.right + 10 && clientY >= r.top - 6 && clientY <= r.bottom + 6
+    return clientX >= r.left - 18 && clientX <= r.right + 18 && clientY >= r.top - 8 && clientY <= r.bottom + 8
   }
 
   /** 이 칸으로 옮겨 거기서부터 재생한다 (재생 중이면 그 자리에서 이어가고, 멈췄거나 일시정지 중이면 시작한다) */
@@ -345,10 +348,10 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
     const p = playerRef.current
     if (d.dragging) {
-      if (!p || d.idx < 0) return
+      if (!p) return
       void (async () => {
         await d.paused
-        p.seek(secondsOfStep(d.idx))
+        if (d.idx >= 0) p.seek(secondsOfStep(d.idx))
         if (d.wasPlaying) await p.resume()
       })()
       return
@@ -554,6 +557,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
         }`}
         style={{ maxHeight: '75vh' }}
         // 악보를 누르면 그 위치부터 재생, 초록 막대를 누르면 일시정지·이어서 재생, 막대를 끌면 위치를 옮긴다
+        onDragStart={(e) => e.preventDefault()}
         onPointerDown={onScoreDown}
         onPointerMove={onScoreMove}
         onPointerUp={onScoreUp}

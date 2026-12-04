@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.60.2',
+    date: '2026-12-05',
+    changes: [
+      '[재생] 초록 막대를 눌러도 일시정지가 되지 않던 문제를 고침 (막대가 그림이라 브라우저가 그림 끌기를 시작해 누르기가 취소되었음). 막대를 누르면 몇 칸 앞으로 튀던 문제도 고침 (막대의 가운데를 기준으로 칸을 찾음). 막대를 누르는 범위도 넓힘',
+    ],
+  },
+  {
     version: '1.60.1',
     date: '2026-12-05',
     changes: [
