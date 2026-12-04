@@ -402,8 +402,15 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
       )}
       <div
         ref={boxRef}
-        className="overflow-auto rounded-lg border border-slate-800 bg-slate-900 p-2"
+        className={`overflow-auto rounded-lg border border-slate-800 bg-slate-900 p-2 ${
+          playState === 'playing' || playState === 'paused' ? 'cursor-pointer' : ''
+        }`}
         style={{ maxHeight: '75vh' }}
+        // 재생 중에 악보를 누르면 일시정지, 일시정지 중에 누르면 이어서 재생 (멈춘 상태에서는 아무 일도 없다)
+        onClick={() => {
+          if (playState === 'playing' || playState === 'paused') togglePlay()
+        }}
+        data-testid="score-box"
       >
         <div ref={hostRef} data-testid="score-view" />
       </div>

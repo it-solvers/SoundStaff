@@ -12,6 +12,11 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.59.0',
+    date: '2026-12-05',
+    changes: ['[재생] 재생 중에 악보를 누르면 일시정지하고, 일시정지 중에 누르면 이어서 재생함'],
+  },
+  {
     version: '1.58.2',
     date: '2026-12-05',
     changes: ['[화면] [코드 이름 표기]를 다른 옵션 체크박스들 아래, 재생 도구 줄 바로 위로 옮김'],
