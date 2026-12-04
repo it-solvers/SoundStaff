@@ -328,7 +328,7 @@ describe('타악기 트랙 모으기', () => {
     drum(2, 'Cym', [[0, 1, 49]]),
     drum(3, 'Tambourine', [[4, 1, 54]]),
   ])
-  const build = (o = {}) => buildInstrumentScore(i, { ...defaultSettings(i), ...o })
+  const build = (o = {}) => buildInstrumentScore(i, { ...defaultSettings(i), midiTidy: true, ...o })
 
   it('드럼 세트는 한 보표, 손 타악기는 따로이며 타격은 빠지지 않는다', () => {
     const r = build()
@@ -352,7 +352,7 @@ describe('타악기 트랙 모으기', () => {
 describe('읽기 좋은 MIDI 악보', () => {
   const build = (program: number, notes: [number, number, number][], o: { midiTidy?: boolean } = {}) => {
     const i = info([track(0, 'A', notes, { program })])
-    const r = buildInstrumentScore(i, { ...defaultSettings(i), ...o })
+    const r = buildInstrumentScore(i, { ...defaultSettings(i), midiTidy: true, ...o })
     return { ...r, root: parse(r.xml) }
   }
   const clefs = (root: El) => all(root, 'clef').map((c) => `${text(c, 'sign')}${text(c, 'clef-octave-change')}`)
@@ -424,7 +424,7 @@ describe('읽기 좋은 MIDI 악보', () => {
     [8, 8, 64],
   ]
 
-  it('정리를 켜면(기본) 한 성부이고 음은 빠지지 않으며 붙임줄이 늘지 않는다', () => {
+  it('정리를 켜면 한 성부이고 음은 빠지지 않으며 붙임줄이 늘지 않는다', () => {
     const r = build(73, ringing)
     expect(r.report.parts[0].maxVoices).toBe(1)
     expect(buildTimeline(r.model).notes.map((n) => n.midi)).toEqual([48, 60, 64])

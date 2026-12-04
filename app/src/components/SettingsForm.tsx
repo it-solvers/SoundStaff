@@ -1,4 +1,4 @@
-import { defaultAudioMerge, defaultAudioMode } from '../score/audioInfo'
+import { defaultAudioMode } from '../score/audioInfo'
 import { useState } from 'react'
 import { prettyTonic, tonicName } from '../midi/keys'
 import type { MidiFileInfo } from '../midi/types'
@@ -114,13 +114,13 @@ export default function SettingsForm({ info, override, onChange }: Props) {
               )
             })}
           </div>
-          {(override.audioMode ?? defaultAudioMode(info)) === 'full' && (override.audioSimplify ?? true) && (
+          {(override.audioMode ?? defaultAudioMode(info)) === 'full' && (override.audioSimplify ?? false) && (
             <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm" data-testid="audio-edit-label">
               <input
                 type="checkbox"
                 className="mt-1"
-                checked={override.audioEdit ?? true}
-                onChange={(e) => onChange({ audioEdit: e.target.checked ? undefined : false })}
+                checked={override.audioEdit ?? false}
+                onChange={(e) => onChange({ audioEdit: e.target.checked ? true : undefined })}
                 data-testid="audio-edit"
               />
               <span>
@@ -130,13 +130,13 @@ export default function SettingsForm({ info, override, onChange }: Props) {
             </label>
           )}
           {(override.audioMode ?? defaultAudioMode(info)) === 'full' &&
-            !((override.audioEdit ?? true) && (override.audioSimplify ?? true)) && (
+            !((override.audioEdit ?? false) && (override.audioSimplify ?? false)) && (
               <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm" data-testid="audio-emphasis-label">
                 <input
                   type="checkbox"
                   className="mt-1"
-                  checked={override.audioEmphasis ?? true}
-                  onChange={(e) => onChange({ audioEmphasis: e.target.checked ? undefined : false })}
+                  checked={override.audioEmphasis ?? false}
+                  onChange={(e) => onChange({ audioEmphasis: e.target.checked ? true : undefined })}
                   data-testid="audio-emphasis"
                 />
                 <span>
@@ -149,10 +149,10 @@ export default function SettingsForm({ info, override, onChange }: Props) {
             <input
               type="checkbox"
               className="mt-1"
-              checked={override.audioMerge ?? defaultAudioMerge(info)}
+              checked={override.audioMerge ?? false}
               onChange={(e) =>
                 onChange({
-                  audioMerge: e.target.checked === defaultAudioMerge(info) ? undefined : e.target.checked,
+                  audioMerge: e.target.checked ? true : undefined,
                 })
               }
               data-testid="audio-merge"
@@ -168,8 +168,8 @@ export default function SettingsForm({ info, override, onChange }: Props) {
               <input
                 type="checkbox"
                 className="mt-1"
-                checked={override.audioSimplify ?? true}
-                onChange={(e) => onChange({ audioSimplify: e.target.checked ? undefined : false })}
+                checked={override.audioSimplify ?? false}
+                onChange={(e) => onChange({ audioSimplify: e.target.checked ? true : undefined })}
                 data-testid="audio-simplify"
               />
               <span>
@@ -186,8 +186,8 @@ export default function SettingsForm({ info, override, onChange }: Props) {
           <input
             type="checkbox"
             className="mt-1"
-            checked={override.midiTidy ?? true}
-            onChange={(e) => onChange({ midiTidy: e.target.checked ? undefined : false })}
+            checked={override.midiTidy ?? false}
+            onChange={(e) => onChange({ midiTidy: e.target.checked ? true : undefined })}
             data-testid="midi-tidy"
           />
           <span>

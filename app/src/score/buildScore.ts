@@ -124,8 +124,8 @@ function prepare(info: MidiFileInfo, settings: ScoreSettings, extraSteps = 0): P
         : t.chords
           ? settings.audioSimplify
             ? settings.audioEdit
-              ? tidyForEditing(q.notes, settings.audioMerge !== false, settings.editTuning) // 편집용: 같은 음은 이어 붙이고 한 보표에 한 성부(화음)로 단순하게
-              : settings.audioEmphasis === false
+              ? tidyForEditing(q.notes, !!settings.audioMerge, settings.editTuning) // 편집용: 같은 음은 이어 붙이고 한 보표에 한 성부(화음)로 단순하게
+              : !settings.audioEmphasis
                 ? simplifyToChords(q.notes)
                 : // 주된 음은 길이를 지키고(겹치면 성부로 나눠 적는다) 덜 주된 음(회색)만 한 성부 화음으로 단순화한다: 주된 음이 돋보인다
                   (() => {
@@ -141,7 +141,7 @@ function prepare(info: MidiFileInfo, settings: ScoreSettings, extraSteps = 0): P
     return { track: t, notes, triplets, silent: undefined as Set<string> | undefined }
   })
   // 타악기는 친 위치만 의미가 있다 (길이는 마디 배치에서 정한다)
-  const tidyDrums = settings.midiTidy !== false
+  const tidyDrums = !!settings.midiTidy
   for (const { known } of drums) {
     const hitsOnly = tidyDrums ? findRolls(known, info.ppq).rest : known // 롤은 박자 칸에 맞는지 따지지 않는다
     offGrid += quantizeNotes(hitsOnly, info.ppq, findTriplets(hitsOnly)).offGrid
@@ -151,8 +151,7 @@ function prepare(info: MidiFileInfo, settings: ScoreSettings, extraSteps = 0): P
   let handsDropped = 0
   const muted = new Set(settings.mutedTracks ?? [])
   // 읽기 쉽게 정리: 흩어진 타악기 트랙을 드럼 세트 보표와 손 타악기 보표로 모은다
-  const staves =
-    settings.midiTidy !== false ? groupDrums(drums) : drums.map((d) => ({ group: undefined, sources: [d] }))
+  const staves = settings.midiTidy ? groupDrums(drums) : drums.map((d) => ({ group: undefined, sources: [d] }))
   for (const { group, sources } of staves) {
     // 보표의 자리는 사용자가 정한 순서에서 가장 앞선 원본 트랙의 자리다
     const [first] = orderBy(sources, (s) => s.track.index, settings.trackOrder)
@@ -307,7 +306,7 @@ export function buildInstrumentScore(info: MidiFileInfo, settings: ScoreSettings
         const hands: (StaffClef & { notes: typeof notes })[] = needsTwoStaves(program, notes)
           ? twoStaves(program, notes)
           : [{ ...staffClef(program, notes), notes }]
-        const tidy = settings.midiTidy !== false
+        const tidy = !!settings.midiTidy
         let maxVoices = 1
         const staves: StaffModel[] = hands.map((hand) => {
           let layout: ReturnType<typeof layoutTrack>

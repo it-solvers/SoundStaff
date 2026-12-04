@@ -33,6 +33,9 @@ import { applySettings } from '../src/score/settings'
 import { buildTimeline } from '../src/play/timeline'
 import { rng, soundingCoverage, transcriptionCoverage } from './helpers'
 
+/** 설정 기본값은 모두 꺼짐이므로, 정리 기능을 시험할 때는 모두 켠 설정으로 시작한다 */
+const ON = { midiTidy: true, audioSimplify: true, audioEdit: true, audioEmphasis: true, audioMerge: true }
+
 const q = (start: number, end: number, midi: number, velocity = 0.7): QNote => ({ start, end, midi, velocity })
 const an = (startSec: number, durationSec: number, midi: number, velocity = 0.7): AudioNote => ({
   startSec,
@@ -223,11 +226,11 @@ describe('들리는 대로 악보 (기본 방식)', () => {
       backend: 'cpu',
       elapsedMs: 1,
     })
-    const res = buildScore(i, applySettings(i))
+    const res = buildScore(i, applySettings(i, ON))
     expect(res.report.parts[0].maxVoices).toBeLessThanOrEqual(4)
     expect(res.report.warnings.some((w) => w.includes('성부가 4개를 넘어'))).toBe(false)
     expect(res.xml).not.toMatch(/undefined|NaN/)
-    expect(buildScore(i, applySettings(i, { audioEmphasis: false })).report.parts[0].maxVoices).toBe(1)
+    expect(buildScore(i, applySettings(i, { ...ON, audioEmphasis: false })).report.parts[0].maxVoices).toBe(1)
     expect(res.report.measureCount).toBeGreaterThan(5)
   })
 })
@@ -292,7 +295,7 @@ describe('알림의 "뺀 음" 개수는 실제 악보와 정확히 맞는다', (
         backend: 'cpu',
         elapsedMs: 1,
       })
-      const res = buildScore(i, applySettings(i, { audioMerge: false, audioEdit: false }))
+      const res = buildScore(i, applySettings(i, { ...ON, audioMerge: false, audioEdit: false }))
       const m = /음 (\d+)개\(전체 (\d+)개 중\)/.exec(res.report.warnings.join(' '))
       const removed = m ? Number(m[1]) : 0
       const inScore = (res.xml.match(/<pitch>/g) ?? []).length - (res.xml.match(/<tie type="stop"\/>/g) ?? []).length
@@ -321,8 +324,8 @@ describe('찾은 음은 100% 악보에 옮겨진다 (이어 붙이기를 끄면 
     return { res, ...transcriptionCoverage(all, buildTimeline(res.model).notes, bpm) }
   }
 
-  it('설정을 따로 주지 않으면 읽기 쉽게 정리한다 (피아노 대보표)', () =>
-    expect(applySettings(mkInfo([an(0, 1, 60)], 100)).audioSimplify).toBe(true))
+  it('설정을 따로 주지 않으면 정리하지 않는다', () =>
+    expect(applySettings(mkInfo([an(0, 1, 60)], 100)).audioSimplify).toBe(false))
 
   it('무작위로 아주 빽빽하게 겹친 음 12가지: 보표는 항상 두 개이고, 빠진 음이 있으면 알린다', () => {
     const r = rng(23)
@@ -422,7 +425,7 @@ describe('같은 높이로 이어진 음을 하나로 (mergeRepeatedNotes)', () 
   })
 })
 
-describe('악보에서 이어 붙이기 (기본 켬)', () => {
+describe('악보에서 이어 붙이기 (켰을 때)', () => {
   const repeated = [...Array.from({ length: 8 }, (_, i) => an(i * 0.5, 0.5, 72)), an(0, 4, 48)] // 8번 붙어 있는 같은 높이 + 긴 낮은 음
   const mk = (all: AudioNote[]) =>
     audioToInfo({
@@ -438,10 +441,10 @@ describe('악보에서 이어 붙이기 (기본 켬)', () => {
       elapsedMs: 1,
     })
 
-  it('설정을 따로 주지 않으면 이어 붙인다', () => expect(applySettings(mk(repeated)).audioMerge).toBe(true))
+  it('설정을 따로 주지 않으면 이어 붙이지 않는다', () => expect(applySettings(mk(repeated)).audioMerge).toBe(false))
 
   it('붙어 있는 같은 음 8개가 하나의 긴 음표(붙임줄)로 적힌다', () => {
-    const res = buildScore(mk(repeated), applySettings(mk(repeated)))
+    const res = buildScore(mk(repeated), applySettings(mk(repeated), ON))
     const tl = buildTimeline(res.model)
     const high = tl.notes.filter((n) => n.midi === 72)
     expect(high).toHaveLength(1)
@@ -449,25 +452,25 @@ describe('악보에서 이어 붙이기 (기본 켬)', () => {
   })
 
   it('끄면 AI가 나눈 그대로 8개로 적힌다', () => {
-    const res = buildScore(mk(repeated), applySettings(mk(repeated), { audioMerge: false, audioEdit: false }))
+    const res = buildScore(mk(repeated), applySettings(mk(repeated), { ...ON, audioMerge: false, audioEdit: false }))
     expect(buildTimeline(res.model).notes.filter((n) => n.midi === 72)).toHaveLength(8)
   })
 
   it('합친 개수가 알림에 나온다 (8개 → 1개이므로 7개)', () => {
-    const res = buildScore(mk(repeated), applySettings(mk(repeated)))
+    const res = buildScore(mk(repeated), applySettings(mk(repeated), ON))
     expect(res.report.warnings.some((w) => w.includes('이어진 음 7개') && w.includes('9개 중'))).toBe(true)
-    const off = buildScore(mk(repeated), applySettings(mk(repeated), { audioMerge: false }))
+    const off = buildScore(mk(repeated), applySettings(mk(repeated), { ...ON, audioMerge: false }))
     expect(off.report.warnings.some((w) => w.includes('이어 붙여'))).toBe(false)
   })
 
   it('음표 수가 줄어든다 (악보가 덜 쪼개진다)', () => {
-    const on = buildScore(mk(repeated), applySettings(mk(repeated), { audioEdit: false })).report.parts.reduce(
+    const on = buildScore(mk(repeated), applySettings(mk(repeated), { ...ON, audioEdit: false })).report.parts.reduce(
       (a, p) => a + p.noteCount,
       0,
     )
     const off = buildScore(
       mk(repeated),
-      applySettings(mk(repeated), { audioMerge: false, audioEdit: false }),
+      applySettings(mk(repeated), { ...ON, audioMerge: false, audioEdit: false }),
     ).report.parts.reduce((a, p) => a + p.noteCount, 0)
     expect(on).toBe(2)
     expect(off).toBe(9)
@@ -487,7 +490,7 @@ describe('악보에서 이어 붙이기 (기본 켬)', () => {
       const info = mk(notes)
       const bpm = 90 + trial * 6
       info.tempos = [{ ticks: 0, bpm }]
-      const res = buildScore(info, applySettings(info, { audioSimplify: false }))
+      const res = buildScore(info, applySettings(info, { ...ON, audioSimplify: false }))
       const c = soundingCoverage(notes, buildTimeline(res.model).notes, bpm)
       const dropped = Number(res.report.warnings.join(' ').match(/겹친 음 (\d+)개/)?.[1] ?? 0) // 두 보표에 담지 못해 알리고 뺀 음
       expect(c.total - c.matched, `시도 ${trial}: ${JSON.stringify(c.missing.slice(0, 3))}`).toBeLessThanOrEqual(
@@ -592,7 +595,7 @@ describe('악보에서 덜 주된 음은 회색(color 속성)으로 그려진다
       elapsedMs: 1,
     })
   it('기본: 작고 짧은 음에 회색이 입혀지고, 크고 긴 음은 검은색(색 속성 없음)이다', () => {
-    const xml = buildScore(mk(), applySettings(mk(), { audioEdit: false })).xml
+    const xml = buildScore(mk(), applySettings(mk(), { ...ON, audioEdit: false })).xml
     expect(colored(xml)).toBeGreaterThan(0)
     expect(colored(xml)).toBeLessThan((xml.match(/<note[ >]/g) ?? []).length * 0.6)
   })
@@ -603,7 +606,7 @@ describe('악보에서 덜 주된 음은 회색(color 속성)으로 그려진다
     expect(colored(buildScore(mk(), applySettings(mk(), { audioMode: 'melody' })).xml)).toBe(0)
   })
   it('정리를 끈 무손실 악보에서도 회색이 유지된다 (층 나누기를 거쳐도)', () => {
-    expect(colored(buildScore(mk(), applySettings(mk(), { audioSimplify: false })).xml)).toBeGreaterThan(0)
+    expect(colored(buildScore(mk(), applySettings(mk(), { ...ON, audioSimplify: false })).xml)).toBeGreaterThan(0)
   })
   it('음의 개수는 회색 표시와 상관없이 같다 (표시만 하고 지우지 않는다)', () => {
     const on = buildScore(mk(), applySettings(mk()))
@@ -777,7 +780,7 @@ describe('고치기 쉽게 (Finale 편집용, tidyForEditing)', () => {
       backend: 'cpu',
       elapsedMs: 1,
     })
-    const res = buildScore(info, applySettings(info))
+    const res = buildScore(info, applySettings(info, ON))
     expect(res.report.parts).toHaveLength(1)
     expect(res.report.parts[0].maxVoices).toBe(1)
     expect(colored(res.xml)).toBe(0)
@@ -869,7 +872,7 @@ describe('편집용: 계속 울리는 음은 다시 치지 않고 붙임줄로 �
       backend: 'cpu',
       elapsedMs: 1,
     })
-    const res = buildScore(info, applySettings(info))
+    const res = buildScore(info, applySettings(info, ON))
     const doc = parse(res.xml)
     const notes = Array.from(doc.getElementsByTagName('note') as unknown as ArrayLike<Element>).filter(
       (n) => n.getElementsByTagName('pitch').length,

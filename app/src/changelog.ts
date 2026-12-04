@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.58.0',
+    date: '2026-12-05',
+    changes: [
+      '[설정] 체크박스 기본값을 바꿈: [코드 이름 표기]만 켜져 있고, 읽기 쉽게 정리하기·고치기 쉽게·주된 음 돋보이게·같은 음 이어 붙이기는 모두 꺼진 상태로 시작함 (필요하면 직접 켜서 쓴다)',
+    ],
+  },
+  {
     version: '1.57.1',
     date: '2026-12-05',
     changes: ['[화면] 설정의 [코드 이름 표기]를 [악보 방식] 바로 위로 옮김'],

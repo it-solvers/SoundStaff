@@ -34,7 +34,7 @@ describe('롤 찾기', () => {
 
   it('악보에는 롤 표시가 붙은 몇 개의 음표로 적고, 재생은 연타로 들린다', () => {
     const i = kit([...fast(0, 2, 49), hit(PPQ / 2, 36)])
-    const res = buildInstrumentScore(i, defaultSettings(i))
+    const res = buildInstrumentScore(i, { ...defaultSettings(i), midiTidy: true })
     expect(res.xml.match(/<tremolo type="single">3<\/tremolo>/g)!.length).toBeGreaterThanOrEqual(2)
     expect(res.report.parts[0].noteCount).toBeLessThan(6)
     expect(buildTimeline(res.model).notes.filter((n) => n.midi === 49)).toHaveLength(16)
@@ -61,7 +61,7 @@ describe('손은 두 개', () => {
 
   it('드럼 세트 보표에만 적용하고 알려 준다. 정리를 끄면 모두 남는다', () => {
     const i = kit([hit(0, 42), hit(0, 38), hit(0, 49)])
-    const res = buildInstrumentScore(i, defaultSettings(i))
+    const res = buildInstrumentScore(i, { ...defaultSettings(i), midiTidy: true })
     expect(buildTimeline(res.model).notes.map((n) => n.midi)).toEqual([38, 49])
     expect(res.report.warnings.some((w) => w.includes('동시에 칠 수 없는 타격 1개'))).toBe(true)
     const raw = buildInstrumentScore(i, { ...defaultSettings(i), midiTidy: false })

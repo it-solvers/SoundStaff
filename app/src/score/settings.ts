@@ -1,4 +1,4 @@
-import { defaultAudioMerge, defaultAudioMode } from './audioInfo'
+import { defaultAudioMode } from './audioInfo'
 import type { EditTuning } from '../audio/editTuning'
 import { MAJOR_BY_FIFTHS, accidentalsLabel, prettyTonic, tonicName, type KeyMode } from '../midi/keys'
 import type { MidiFileInfo } from '../midi/types'
@@ -73,13 +73,13 @@ export function applySettings(info: MidiFileInfo, o: SettingsOverride = {}): Sco
     key: o.key ?? f.key,
     title: o.title?.trim() ? o.title.normalize('NFC').trim() : f.title,
     composer: o.composer?.normalize('NFC').trim() ?? '',
-    midiTidy: o.midiTidy ?? true,
+    midiTidy: o.midiTidy ?? false,
     audioMode: o.audioMode ?? defaultAudioMode(info),
-    audioSimplify: o.audioSimplify ?? true,
-    audioMerge: o.audioMerge ?? defaultAudioMerge(info),
-    audioEdit: o.audioEdit ?? true,
+    audioSimplify: o.audioSimplify ?? false,
+    audioMerge: o.audioMerge ?? false,
+    audioEdit: o.audioEdit ?? false,
     editTuning: o.editTuning,
-    audioEmphasis: o.audioEmphasis ?? true,
+    audioEmphasis: o.audioEmphasis ?? false,
     trackOrder: o.trackOrder,
     excludedTracks: o.excludedTracks,
     mutedTracks: o.mutedTracks,
