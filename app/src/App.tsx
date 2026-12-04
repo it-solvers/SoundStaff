@@ -343,6 +343,11 @@ export default function App() {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 showZip={unit === 'separate'}
+                overrides={overrides}
+                onChange={(id, patch) => {
+                  const target = items.find((i) => i.id === id)
+                  if (target) changeSettings(target, patch)
+                }}
               />
             )}
           </>

@@ -10,7 +10,9 @@ import {
 import type { BuildResult, ScoreSettings } from '../score/types'
 import { t } from '../text'
 import { reportError } from '../utils/errors'
+import type { SettingsOverride } from '../score/settings'
 import DownloadButtons from './DownloadButtons'
+import ScoreOptions from './ScoreOptions'
 
 // 악보 그리기 라이브러리(OSMD)는 무거워서 악보가 처음 나올 때 불러온다 (첫 화면 로딩을 가볍게)
 const ScoreView = lazy(() => import('./ScoreView'))
@@ -34,6 +36,9 @@ interface Props {
   onSelect: (id: string) => void
   /** 출력 단위 (B)일 때만 전체 ZIP을 제공한다 */
   showZip: boolean
+  /** 악보 옵션(코드 이름·악보 방식·정리 옵션)의 현재 값과 바꾸는 함수 (악보 id별) */
+  overrides: Record<string, SettingsOverride>
+  onChange: (id: string, patch: SettingsOverride | null) => void
 }
 
 const zipButton =
@@ -41,7 +46,7 @@ const zipButton =
 const select = 'rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100'
 
 /** 첨부 영역 하단: 악보 미리보기, PDF 설정, 다운로드 (파일이 여럿이면 탭) */
-export default function ScorePanel({ items, selectedId, onSelect, showZip }: Props) {
+export default function ScorePanel({ items, selectedId, onSelect, showZip, overrides, onChange }: Props) {
   const [pdf, setPdf] = useState<PdfSettings>(DEFAULT_PDF_SETTINGS)
   const [error, setError] = useState('')
   const [zipProgress, setZipProgress] = useState<[number, number] | null>(null)
@@ -123,6 +128,11 @@ export default function ScorePanel({ items, selectedId, onSelect, showZip }: Pro
         </p>
       )}
       <div className="mt-3">
+        <ScoreOptions
+          info={item.info}
+          override={overrides[item.id] ?? {}}
+          onChange={(patch) => onChange(item.id, patch)}
+        />
         <Suspense fallback={<p className="text-sm text-slate-400">{t.panel.drawing}</p>}>
           <ScoreView key={item.id} xml={item.result.xml} model={item.result.model} />
         </Suspense>

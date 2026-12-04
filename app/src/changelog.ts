@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.58.1',
+    date: '2026-12-05',
+    changes: [
+      '[화면] 코드 이름 표기·악보 방식·정리 옵션 체크박스를 [악보 설정]에서 [악보 미리보기]의 재생 도구 줄 바로 위로 옮김 (바꾸면 아래 악보가 바로 다시 만들어진다)',
+    ],
+  },
+  {
     version: '1.58.0',
     date: '2026-12-05',
     changes: [
