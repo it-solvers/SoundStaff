@@ -99,11 +99,21 @@ function draw(
     cursor.show() // 커서 위치(화면 좌표)를 읽으려면 켜져 있어야 한다
     const it = cursor.Iterator
     const style = cursor.cursorElement.style
+    // 막대 그림의 실제 가운데와 style 값으로 계산한 가운데의 차이 (칸 위치를 화면에 보이는 가운데로 적기 위해)
+    const hostEl = (osmd as unknown as { container: HTMLElement }).container
+    const r0 = cursor.cursorElement.getBoundingClientRect()
+    const bias =
+      r0.width > 0
+        ? r0.left +
+          r0.width / 2 -
+          hostEl.getBoundingClientRect().left -
+          ((parseFloat(style.left) || 0) + (parseFloat(style.width) || r0.width) / 2)
+        : 0
     while (!it.EndReached) {
       steps.push(it.currentTimeStamp.RealValue * 16)
       // 칸마다 커서의 화면 위치를 적어 둔다 (악보를 눌렀을 때 어느 칸인지 찾는 데 쓴다)
       found.push({
-        x: (parseFloat(style.left) || 0) + (parseFloat(style.width) || 0) / 2, // 막대의 가운데
+        x: (parseFloat(style.left) || 0) + (parseFloat(style.width) || 0) / 2 + bias, // 화면에 보이는 막대의 가운데
         y: (parseFloat(style.top) || 0) + extra,
         h: parseFloat(style.height) || 0,
       })
@@ -311,6 +321,8 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     dragging: boolean
     idx: number
     wasPlaying: boolean
+    /** 막대를 잡은 곳이 막대 가운데에서 가로로 얼마나 떨어져 있는가 (잡은 그대로 따라가게 한다) */
+    grabDx: number
     paused?: Promise<void>
   } | null>(null)
 
@@ -318,7 +330,9 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     if (e.button !== 0 || status !== 'ready' || !timeline.notes.length || playState === 'loading') return
     const active = playState === 'playing' || playState === 'paused'
     const onBar = active && onCursorBar(e.clientX, e.clientY)
-    dragRef.current = { onBar, x: e.clientX, y: e.clientY, dragging: false, idx: -1, wasPlaying: false }
+    const bar = osmdRef.current?.cursor?.cursorElement?.getBoundingClientRect()
+    const grabDx = onBar && bar ? e.clientX - (bar.left + bar.width / 2) : 0
+    dragRef.current = { onBar, x: e.clientX, y: e.clientY, dragging: false, idx: -1, wasPlaying: false, grabDx }
     if (onBar) e.currentTarget.setPointerCapture(e.pointerId) // 막대를 끌다가 악보 밖으로 나가도 계속 따라간다
   }
 
@@ -333,12 +347,29 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
       if (d.wasPlaying) d.paused = p.pause() // 끄는 동안은 소리를 멈추고 막대만 따라가게 한다
     }
     if (!d.dragging) return
-    const i = stepAtPoint(e.clientX, e.clientY)
+    const barX = e.clientX - d.grabDx // 막대 가운데가 있어야 할 화면 위치
+    const i = stepAtPoint(barX, e.clientY)
     if (i < 0) return
     d.idx = i
     const sec = secondsOfStep(i)
-    moveCursor(sec, false)
+    moveCursor(sec, false) // 가장 가까운 칸으로 옮겨 두고 (놓으면 여기서 재생),
     setPos(sec)
+    // 끄는 동안 막대 모양은 칸에 붙지 않고 포인터를 그대로 따라간다 (같은 줄의 처음~끝 칸 사이)
+    const host = hostRef.current
+    const el = osmdRef.current?.cursor?.cursorElement
+    const here = placesRef.current[i]
+    if (host && el && here) {
+      const line = placesRef.current.filter((q) => Math.abs(q.y - here.y) < 2)
+      const lo = Math.min(...line.map((q) => q.x))
+      const hi = Math.max(...line.map((q) => q.x))
+      // 막대 그림의 실제 가운데와 style 값으로 계산한 가운데는 조금 다를 수 있어, 그 차이를 지금 화면에서 읽어 보정한다
+      const hostLeft = host.getBoundingClientRect().left
+      const r = el.getBoundingClientRect()
+      const width = parseFloat(el.style.width) || r.width
+      const bias = r.left + r.width / 2 - hostLeft - ((parseFloat(el.style.left) || 0) + width / 2)
+      const x = Math.min(hi, Math.max(lo, barX - hostLeft)) // 화면에 보이는 막대 가운데가 갈 곳
+      el.style.left = `${x - bias - width / 2}px`
+    }
   }
 
   function onScoreUp(e: React.PointerEvent<HTMLDivElement>) {
@@ -350,6 +381,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     const p = playerRef.current
     if (d.dragging) {
       if (!p) return
+      osmdRef.current?.cursor?.update() // 칸에 붙지 않고 따라오던 막대를 가장 가까운 칸에 맞춘다
       void (async () => {
         await d.paused
         if (d.idx >= 0) p.seek(secondsOfStep(d.idx))

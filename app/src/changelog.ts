@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.60.4',
+    date: '2026-12-05',
+    changes: [
+      '[재생] 초록 막대를 끌 때 칸 단위로 끊겨 따라오던 것을 마우스를 픽셀 단위로 그대로 따라오게 하고, 놓으면 가장 가까운 칸에 맞춤. 막대의 칸 위치를 화면에 보이는 가운데 기준으로 바로잡음',
+    ],
+  },
+  {
     version: '1.60.3',
     date: '2026-12-05',
     changes: [
