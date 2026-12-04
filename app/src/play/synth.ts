@@ -26,6 +26,56 @@ export interface Timbre {
   vibrato?: { rate: number; depth: number; delay: number }
   /** 같은 음을 이 센트만큼 위아래로 어긋나게 두 번 울려 합주 느낌을 낸다 */
   ensemble?: number
+  /** 있으면 배음 합성 대신 현을 튕긴 소리를 계산해 쓴다 (기타·베이스·하프) */
+  pluck?: Pluck
+}
+
+/** 튕긴 현의 설계 */
+export interface Pluck {
+  /** 한 번 울릴 때마다 남는 세기 (1에 가까울수록 오래 울린다) */
+  damping: number
+  /** 튕기는 순간의 어두운 정도 (0 밝음 ~ 1 어두움). 손가락·나일론은 어둡고 피크는 밝다 */
+  soft: number
+  /** 현을 튕기는 위치 (현 길이의 비율, 0.1~0.5). 브리지 쪽(작은 값)일수록 코맹맹이 소리 */
+  position: number
+}
+
+const pluckCache = new Map<string, Float32Array<ArrayBuffer>>()
+const PLUCK_SECONDS = 3
+
+/**
+ * 튕긴 현 소리 (Karplus-Strong): 짧은 잡음 덩어리가 현 길이만큼 되돌아오며 평균을 내 점점 어두워지고 사라진다.
+ * 기본음 높이는 정수 길이로 어긋나므로 재생 속도로 맞춘다 (돌려주는 높이 hz는 playbackRate 1에서의 높이).
+ */
+export function pluckSamples(
+  sampleRate: number,
+  midi: number,
+  p: Pluck,
+): { data: Float32Array<ArrayBuffer>; hz: number } {
+  // 되돌아올 때 두 칸을 평균하므로 실제 주기는 n + 0.5칸이다
+  const n = Math.max(2, Math.round(sampleRate / midiToHz(midi) - 0.5))
+  const key = `${sampleRate}:${n}:${p.damping}:${p.soft}:${p.position}`
+  let data = pluckCache.get(key)
+  if (!data) {
+    const len = Math.ceil(sampleRate * PLUCK_SECONDS)
+    data = new Float32Array(len)
+    // 시험마다 같은 소리가 나도록 정해진 난수열
+    let seed = 12345 + n
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1
+    let prev = 0
+    const burst = new Float32Array(n)
+    for (let i = 0; i < n; i++) burst[i] = prev = p.soft * prev + (1 - p.soft) * rand()
+    // 튕기는 위치: 그 지점의 진동을 뺀다 (빗살 거르개)
+    const k = Math.max(1, Math.round(n * p.position))
+    for (let i = n - 1; i >= 0; i--) data[i] = burst[i] - (i >= k ? burst[i - k] : 0)
+    for (let i = n; i < len; i++) data[i] = p.damping * 0.5 * (data[i - n] + data[i - n + 1])
+    let peak = 0
+    for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(data[i]))
+    if (peak > 0) for (let i = 0; i < len; i++) data[i] /= peak
+    if (pluckCache.size >= 96) pluckCache.delete(pluckCache.keys().next().value!)
+    pluckCache.set(key, data)
+  }
+  return { data, hz: sampleRate / (n + 0.5) }
 }
 
 export const TIMBRES: Record<SynthTimbreId, Timbre> = {
@@ -89,11 +139,12 @@ export const TIMBRES: Record<SynthTimbreId, Timbre> = {
   // 나일론 기타: 튕기자마자 최대가 되고 줄이 울리다 서서히 사라진다 (높은 음일수록 빨리 사라진다)
   guitar: {
     harmonics: [0, 1, 0.6, 0.45, 0.2, 0.12, 0.08, 0.04],
-    attack: 0.004,
-    level: 0.5,
-    sustain: 0.08,
-    decay: (midi) => 0.25 + Math.max(0, 84 - midi) / 90,
-    release: 0.08,
+    attack: 0.002,
+    level: 0.7,
+    sustain: 1, // 소리 크기는 현 계산이 정한다
+    decay: () => 1,
+    release: 0.15,
+    pluck: { damping: 0.998, soft: 0.55, position: 0.18 },
   },
 }
 
@@ -114,6 +165,8 @@ export function scheduleNote(
   const hz = midiToHz(note.midi)
   const end = when + Math.max(0.05, note.duration)
   const stopAt = end + timbre.release * 8 + 0.2
+
+  if (timbre.pluck) return schedulePluck(ctx, dest, note, when, timbre, timbre.pluck)
 
   // 소리 크기 변화: 최대까지 올라간 뒤 지속 세기로 줄어든다
   const env = ctx.createGain()
@@ -156,6 +209,34 @@ export function scheduleNote(
     osc.start(when)
     osc.stop(stopAt)
   }
+}
+
+/** 튕긴 현 한 음 */
+function schedulePluck(
+  ctx: BaseAudioContext,
+  dest: AudioNode,
+  note: { midi: number; duration: number; velocity?: number },
+  when: number,
+  timbre: Timbre,
+  pluck: Pluck,
+) {
+  const { data, hz } = pluckSamples(ctx.sampleRate, note.midi, pluck)
+  const buf = ctx.createBuffer(1, data.length, ctx.sampleRate)
+  buf.copyToChannel(data, 0)
+  const src = ctx.createBufferSource()
+  src.buffer = buf
+  src.playbackRate.value = midiToHz(note.midi) / hz
+  const end = when + Math.max(0.05, note.duration)
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, when)
+  env.gain.linearRampToValueAtTime((note.velocity ?? 0.8) * timbre.level, when + timbre.attack)
+  // 음이 끝나면 현을 손으로 막듯 끊는다
+  const gate = ctx.createGain()
+  gate.gain.setValueAtTime(1, when)
+  gate.gain.setTargetAtTime(0, end, timbre.release)
+  src.connect(env).connect(gate).connect(dest)
+  src.start(when)
+  src.stop(Math.min(end + timbre.release * 8 + 0.2, when + PLUCK_SECONDS))
 }
 
 export function createWave(ctx: BaseAudioContext, timbre: Timbre = TIMBRES.piano): PeriodicWave {

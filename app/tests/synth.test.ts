@@ -1,12 +1,20 @@
 import { INSTRUMENT_TIMBRES, instrumentSound } from '../src/play/instruments'
 import { soundOf } from '../src/play/player'
 import { describe, expect, it } from 'vitest'
-import { createWave, DEFAULT_TIMBRE, scheduleNote, SYNTH_TIMBRE_IDS, TIMBRE_IDS, TIMBRES } from '../src/play/synth'
+import {
+  createWave,
+  DEFAULT_TIMBRE,
+  pluckSamples,
+  scheduleNote,
+  SYNTH_TIMBRE_IDS,
+  TIMBRE_IDS,
+  TIMBRES,
+} from '../src/play/synth'
 import { t } from '../src/text'
 
 /** 만들어진 소리 부품의 종류를 세기만 하는 가짜 오디오 장치 (Node에는 Web Audio가 없다) */
 function fakeCtx() {
-  const made = { oscillator: 0, gain: 0, started: 0, stopped: 0, waves: 0 }
+  const made = { oscillator: 0, gain: 0, started: 0, stopped: 0, waves: 0, sources: 0 }
   const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} })
   const node = (): Record<string, unknown> => {
     const n: Record<string, unknown> = {}
@@ -25,6 +33,17 @@ function fakeCtx() {
         frequency: param(),
         detune: param(),
         setPeriodicWave() {},
+        start: () => made.started++,
+        stop: () => made.stopped++,
+      }
+    },
+    sampleRate: 8000,
+    createBuffer: (_c: number, len: number) => ({ copyToChannel() {}, length: len }),
+    createBufferSource: () => {
+      made.sources++
+      return {
+        ...node(),
+        playbackRate: param(),
         start: () => made.started++,
         stop: () => made.stopped++,
       }
@@ -120,8 +139,64 @@ describe('재생 소리 (합성음 7종 + 화면 이름)', () => {
         1,
         TIMBRES[id],
       )
-      expect(f.made.started, id).toBe(f.made.oscillator)
-      expect(f.made.stopped, id).toBe(f.made.oscillator)
+      expect(f.made.started, id).toBe(f.made.oscillator + f.made.sources)
+      expect(f.made.stopped, id).toBe(f.made.oscillator + f.made.sources)
     }
+  })
+})
+
+describe('튕긴 현 소리 (기타·베이스·하프)', () => {
+  const SR = 22050
+  const nylon = TIMBRES.guitar.pluck!
+
+  /** 자기 상관으로 찾은 기본 주기에서 구한 높이(Hz) */
+  const pitch = (d: Float32Array, lo: number, hi: number) => {
+    let best = lo
+    let bestV = -Infinity
+    for (let lag = Math.floor(SR / hi); lag <= Math.ceil(SR / lo); lag++) {
+      let v = 0
+      for (let i = 0; i < 4000; i++) v += d[i + 500] * d[i + 500 + lag]
+      if (v > bestV) [best, bestV] = [lag, v]
+    }
+    return SR / best
+  }
+
+  it('음 높이가 맞는다 (재생 속도로 보정하면 ±1%)', () => {
+    for (const midi of [40, 52, 64, 76]) {
+      const { data, hz } = pluckSamples(SR, midi, nylon)
+      const want = 440 * Math.pow(2, (midi - 69) / 12)
+      expect(Math.abs(pitch(data, hz * 0.8, hz * 1.2) / hz - 1)).toBeLessThan(0.05)
+      expect(Math.abs(want / hz - 1), `${midi}`).toBeLessThan(0.02) // 정수 길이 오차는 재생 속도가 맞춘다
+    }
+  })
+
+  it('튕긴 직후 가장 크고 점점 사라지며 값이 유한하다', () => {
+    const { data } = pluckSamples(SR, 52, nylon)
+    const rms = (a: number, b: number) => Math.sqrt(data.slice(a, b).reduce((s, x) => s + x * x, 0) / (b - a))
+    expect(Math.max(...data.map(Math.abs))).toBeCloseTo(1, 5)
+    expect(data.every(Number.isFinite)).toBe(true)
+    expect(rms(0, 2000)).toBeGreaterThan(rms(SR, SR + 2000) * 1.5)
+    expect(rms(SR, SR + 2000)).toBeGreaterThan(rms(SR * 2.5, SR * 2.5 + 2000))
+  })
+
+  it('높은 음일수록 빨리 사라진다', () => {
+    const tail = (midi: number) => {
+      const { data } = pluckSamples(SR, midi, nylon)
+      return Math.sqrt(data.slice(SR, SR + 2000).reduce((s, x) => s + x * x, 0) / 2000)
+    }
+    expect(tail(40)).toBeGreaterThan(tail(76))
+  })
+
+  it('같은 입력은 같은 소리이고, 기타 계열은 현 소리로, 피아노는 배음으로 만든다', () => {
+    expect(Array.from(pluckSamples(SR, 60, nylon).data.slice(0, 50))).toEqual(
+      Array.from(pluckSamples(SR, 60, { ...nylon }).data.slice(0, 50)),
+    )
+    for (const k of ['nylonGuitar', 'electricGuitar', 'bass', 'plucked'] as const)
+      expect(INSTRUMENT_TIMBRES[k].pluck, k).toBeTruthy()
+    expect(TIMBRES.piano.pluck).toBeUndefined()
+    const f = fakeCtx()
+    scheduleNote(f.ctx, {} as AudioNode, createWave(f.ctx), { midi: 60, duration: 1 }, 0, TIMBRES.guitar)
+    expect(f.made.sources).toBe(1)
+    expect(f.made.oscillator).toBe(0)
   })
 })

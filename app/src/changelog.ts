@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.57.0',
+    date: '2026-12-05',
+    changes: [
+      '[재생] 기타 소리를 튕긴 현 방식으로 바꿔 다른 악기와 구분되게 함. 나일론·일렉 기타, 베이스, 하프·피치카토도 각각 다른 튕긴 현 소리로 들림',
+    ],
+  },
+  {
     version: '1.56.0',
     date: '2026-12-05',
     changes: ['[재생] 재생 소리 선택에 합성 기타를 추가함 (나일론 기타 소리)'],

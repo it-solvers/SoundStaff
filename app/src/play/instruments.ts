@@ -34,11 +34,12 @@ export const INSTRUMENT_TIMBRES = {
     release: 0.15,
   },
   nylonGuitar,
+  /** 피크로 튕긴 밝은 소리, 나일론보다 오래 울림 */
   electricGuitar: {
     ...nylonGuitar,
-    harmonics: [0, 1, 0.7, 0.55, 0.45, 0.3, 0.2, 0.14, 0.09],
-    level: 0.38,
-    sustain: 0.2,
+    level: 0.55,
+    release: 0.12,
+    pluck: { damping: 0.9993, soft: 0.15, position: 0.12 },
   },
   distortionGuitar: {
     harmonics: [0, 1, 0.8, 0.9, 0.6, 0.7, 0.45, 0.5, 0.3, 0.35, 0.2],
@@ -48,16 +49,16 @@ export const INSTRUMENT_TIMBRES = {
     decay: () => 0.8,
     release: 0.1,
   },
+  /** 손가락으로 튕긴 낮고 둥근 소리 */
   bass: {
-    harmonics: [0, 1, 0.7, 0.35, 0.18, 0.08, 0.04],
-    attack: 0.008,
-    level: 0.65,
-    sustain: 0.35,
-    decay: () => 0.35,
-    release: 0.07,
+    ...nylonGuitar,
+    level: 0.9,
+    release: 0.1,
+    pluck: { damping: 0.997, soft: 0.8, position: 0.25 },
   },
   /** 현을 뜯는 소리: 하프, 피치카토, 민속 현악기 */
-  plucked: { ...nylonGuitar, harmonics: [0, 1, 0.35, 0.2, 0.08, 0.04], sustain: 0.03 },
+  /** 하프·피치카토: 맑고 짧게 울린다 */
+  plucked: { ...nylonGuitar, level: 0.65, release: 0.2, pluck: { damping: 0.994, soft: 0.35, position: 0.4 } },
   /** 독주 현악기: 합주보다 빨리 시작하고 떨림이 뚜렷하다 */
   bowed: {
     harmonics: [0, 1, 0.6, 0.45, 0.35, 0.25, 0.2, 0.14, 0.1],
