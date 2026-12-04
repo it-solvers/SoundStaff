@@ -14,20 +14,6 @@ interface Props {
 export default function ScoreOptions({ info, override, onChange }: Props) {
   return (
     <div className="mb-3" data-testid="score-options">
-      <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm" data-testid="chords-label">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={override.chords ?? true}
-          onChange={(e) => onChange({ chords: e.target.checked ? undefined : false })}
-          data-testid="chords"
-        />
-        <span>
-          <span className="font-medium">{t.settings.chords.label}</span>
-          <span className="ml-1 text-xs text-slate-300">{t.settings.chords.desc}</span>
-        </span>
-      </label>
-
       {info.source === 'audio' && (
         <fieldset className="mt-3" data-testid="audio-mode">
           <legend className="text-xs text-slate-400">{t.audio.mode.legend}</legend>
@@ -147,6 +133,20 @@ export default function ScoreOptions({ info, override, onChange }: Props) {
           </span>
         </label>
       )}
+
+      <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm" data-testid="chords-label">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={override.chords ?? true}
+          onChange={(e) => onChange({ chords: e.target.checked ? undefined : false })}
+          data-testid="chords"
+        />
+        <span>
+          <span className="font-medium">{t.settings.chords.label}</span>
+          <span className="ml-1 text-xs text-slate-300">{t.settings.chords.desc}</span>
+        </span>
+      </label>
     </div>
   )
 }
