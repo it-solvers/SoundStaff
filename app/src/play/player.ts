@@ -54,8 +54,37 @@ export class ScorePlayer {
     this.cb.onState(state)
   }
 
-  /** 처음부터 재생한다. 소리 장치는 사용자가 누른 순간(클릭 처리 중)에 열어야 브라우저가 허용한다. */
-  async play(speed = 1, timbre: TimbreId = DEFAULT_TIMBRE) {
+  /** 이 시각(초) 이후에 시작하는 첫 음의 번호 */
+  private indexAt(sec: number): number {
+    const notes = this.timeline.notes
+    let lo = 0
+    let hi = notes.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (notes[mid].start < sec - 1e-6) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+
+  /**
+   * 재생 위치를 이 시각(초)으로 옮긴다 (재생 중·일시정지 중). 이미 예약해 둔 소리는 모두 끊고 그 위치부터 다시 예약한다.
+   * 일시정지 중이면 일시정지 상태 그대로 위치만 옮긴다.
+   */
+  seek(sec: number) {
+    const ctx = this.ctx
+    if (!ctx || (this.state !== 'playing' && this.state !== 'paused')) return
+    const to = Math.min(Math.max(0, sec), this.timeline.totalSeconds)
+    this.dest?.disconnect() // 앞으로 울릴 예정이던 소리를 모두 끊는다
+    this.dest = createMaster(ctx)
+    this.t0 = ctx.currentTime + (this.state === 'playing' ? START_DELAY : 0) - to / this.speed
+    this.idx = this.indexAt(to)
+    this.cb.onTick(to)
+    if (this.state === 'playing') this.pump()
+  }
+
+  /** 처음부터(또는 from초부터) 재생한다. 소리 장치는 사용자가 누른 순간(클릭 처리 중)에 열어야 브라우저가 허용한다. */
+  async play(speed = 1, timbre: TimbreId = DEFAULT_TIMBRE, from = 0) {
     this.stop()
     const Ctor =
       window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
@@ -63,7 +92,7 @@ export class ScorePlayer {
     this.ctx = ctx
     this.dest = createMaster(ctx)
     this.speed = speed
-    this.idx = 0
+    this.idx = this.indexAt(from)
     this.samples = null
     this.timbre = timbre
     this.waves = new Map()
@@ -83,7 +112,7 @@ export class ScorePlayer {
         this.cb.onFallback?.() // 합성 피아노로 대신 들려준다
       }
     }
-    this.t0 = ctx.currentTime + START_DELAY
+    this.t0 = ctx.currentTime + START_DELAY - from / speed
     this.set('playing')
     this.pump()
     this.timer = setInterval(() => this.pump(), SCHEDULE_EVERY_MS)

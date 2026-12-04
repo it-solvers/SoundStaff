@@ -35,6 +35,13 @@ function saveTimbre(id: TimbreId) {
     // 저장하지 못해도 재생에는 영향이 없다
   }
 }
+/** 재생 커서가 멈추는 칸 하나의 화면 위치 (악보 그림 안의 좌표, px) */
+interface StepPlace {
+  x: number
+  y: number
+  h: number
+}
+
 /** 재생 커서 색 (밝은 배경·어두운 배경 모두에서 보이는 초록, 반투명) */
 const CURSOR = { type: 0, color: '#16a34a', alpha: 0.45, follow: false }
 
@@ -69,7 +76,13 @@ function renderFourPerLine(osmd: OpenSheetMusicDisplay, xml: string, userZoom: n
  * 악보를 그린 뒤 긴 곡 제목을 쪽 폭에 맞춰 여러 줄로 나누고, 재생 커서가 멈추는 위치(16분음표 칸)를 모은다.
  * 제목을 나누면 악보 내용이 아래로 내려가므로 커서도 같은 만큼 내린다.
  */
-function draw(osmd: OpenSheetMusicDisplay, xml: string, userZoom: number, fit: { current: Fit | null }): number[] {
+function draw(
+  osmd: OpenSheetMusicDisplay,
+  xml: string,
+  userZoom: number,
+  fit: { current: Fit | null },
+  places: { current: StepPlace[] },
+): number[] {
   renderFourPerLine(osmd, xml, userZoom, fit)
   const el = (osmd as unknown as { container?: HTMLElement }).container
   let extra = 0
@@ -80,13 +93,24 @@ function draw(osmd: OpenSheetMusicDisplay, xml: string, userZoom: number, fit: {
   if (!cursor) return []
   cursor.cursorElement.style.marginTop = `${extra}px`
   const steps: number[] = []
+  const found: StepPlace[] = []
   try {
     cursor.reset()
+    cursor.show() // 커서 위치(화면 좌표)를 읽으려면 켜져 있어야 한다
     const it = cursor.Iterator
+    const style = cursor.cursorElement.style
     while (!it.EndReached) {
       steps.push(it.currentTimeStamp.RealValue * 16)
+      // 칸마다 커서의 화면 위치를 적어 둔다 (악보를 눌렀을 때 어느 칸인지 찾는 데 쓴다)
+      found.push({
+        x: parseFloat(style.left) || 0,
+        y: (parseFloat(style.top) || 0) + extra,
+        h: parseFloat(style.height) || 0,
+      })
       it.moveToNext()
+      if (!it.EndReached) cursor.update()
     }
+    places.current = found
     cursor.reset()
     cursor.hide()
   } catch (e) {
@@ -110,6 +134,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
   const timeline = useMemo(() => buildTimeline(model), [model])
   const playerRef = useRef<ScorePlayer | null>(null)
   const stepsRef = useRef<number[]>([])
+  const placesRef = useRef<StepPlace[]>([])
   const cursorIdx = useRef(0)
   const lastPos = useRef(0)
   const [playState, setPlayState] = useState<PlayState>('stopped')
@@ -161,7 +186,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
 
   /** 확대·축소나 창 크기 변화로 다시 그린 뒤, 재생 중이면 커서를 현재 위치로 복원한다 */
   function refresh(osmd: OpenSheetMusicDisplay) {
-    stepsRef.current = draw(osmd, xml, zoomRef.current, fitRef)
+    stepsRef.current = draw(osmd, xml, zoomRef.current, fitRef, placesRef)
     cursorIdx.current = 0
     if (playerRef.current && playerRef.current.state !== 'stopped') {
       osmd.cursor.show()
@@ -201,23 +226,127 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     else if (p && p.state === 'paused') void p.resume()
     else if (p && p.state === 'loading')
       return // 소리를 불러오는 중에는 다시 누를 수 없다
-    else {
-      setNotice('')
-      const next = new ScorePlayer(timeline, {
-        onTick: (s) => {
-          setPos(s)
-          moveCursor(s)
-        },
-        onFallback: () => setNotice(t.panel.fallback),
-        onState: (s) => {
-          setPlayState(s)
-          if (s === 'stopped') hideCursor()
-        },
-      })
-      playerRef.current = next
-      showCursor()
-      void next.play(speed, timbre)
+    else startPlayer()
+  }
+
+  /** 처음부터(또는 from초부터) 새로 재생한다 */
+  function startPlayer(from = 0) {
+    setNotice('')
+    const next = new ScorePlayer(timeline, {
+      onTick: (s) => {
+        setPos(s)
+        moveCursor(s)
+      },
+      onFallback: () => setNotice(t.panel.fallback),
+      onState: (s) => {
+        setPlayState(s)
+        if (s === 'stopped') hideCursor()
+      },
+    })
+    playerRef.current = next
+    showCursor()
+    if (from > 0) moveCursor(from)
+    void next.play(speed, timbre, from)
+  }
+
+  /** 화면 좌표(누른 곳)에서 가장 가까운 커서 칸의 번호. 악보에서 너무 먼 곳이면 -1 */
+  function stepAtPoint(clientX: number, clientY: number): number {
+    const host = hostRef.current
+    const places = placesRef.current
+    if (!host || !places.length) return -1
+    const r = host.getBoundingClientRect()
+    const x = clientX - r.left
+    const y = clientY - r.top
+    let best = -1
+    let bestScore = Infinity
+    let bestDy = 0
+    places.forEach((p, i) => {
+      const dy = y < p.y ? p.y - y : y > p.y + p.h ? y - (p.y + p.h) : 0
+      const score = dy * 1000 + Math.abs(p.x - x) // 같은 줄(세로로 겹치는 곳) 안에서 가장 가까운 칸
+      if (score < bestScore) [best, bestScore, bestDy] = [i, score, dy]
+    })
+    return bestDy > 80 ? -1 : best
+  }
+
+  const secondsOfStep = (i: number) => timeline.secondsAtStep(stepsRef.current[i] ?? 0)
+
+  /** 누른 곳이 지금 보이는 재생 커서(초록 막대) 위인가 */
+  function onCursorBar(clientX: number, clientY: number): boolean {
+    const el = osmdRef.current?.cursor?.cursorElement
+    if (!el) return false
+    const r = el.getBoundingClientRect()
+    return clientX >= r.left - 10 && clientX <= r.right + 10 && clientY >= r.top - 6 && clientY <= r.bottom + 6
+  }
+
+  /** 이 칸으로 옮겨 거기서부터 재생한다 (재생 중이면 그 자리에서 이어가고, 멈췄거나 일시정지 중이면 시작한다) */
+  function jumpTo(i: number) {
+    const sec = secondsOfStep(i)
+    const p = playerRef.current
+    if (p && (p.state === 'playing' || p.state === 'paused')) {
+      p.seek(sec)
+      moveCursor(sec)
+      if (p.state === 'paused') void p.resume()
+    } else if (!p || p.state === 'stopped') startPlayer(sec)
+  }
+
+  const dragRef = useRef<{
+    onBar: boolean
+    x: number
+    y: number
+    dragging: boolean
+    idx: number
+    wasPlaying: boolean
+    paused?: Promise<void>
+  } | null>(null)
+
+  function onScoreDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 || status !== 'ready' || !timeline.notes.length || playState === 'loading') return
+    const active = playState === 'playing' || playState === 'paused'
+    const onBar = active && onCursorBar(e.clientX, e.clientY)
+    dragRef.current = { onBar, x: e.clientX, y: e.clientY, dragging: false, idx: -1, wasPlaying: false }
+    if (onBar) e.currentTarget.setPointerCapture(e.pointerId) // 막대를 끌다가 악보 밖으로 나가도 계속 따라간다
+  }
+
+  function onScoreMove(e: React.PointerEvent<HTMLDivElement>) {
+    const d = dragRef.current
+    const p = playerRef.current
+    if (!d || !d.onBar || !p) return
+    if (!d.dragging && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) {
+      d.dragging = true
+      d.wasPlaying = p.state === 'playing'
+      if (d.wasPlaying) d.paused = p.pause() // 끄는 동안은 소리를 멈추고 막대만 따라가게 한다
     }
+    if (!d.dragging) return
+    const i = stepAtPoint(e.clientX, e.clientY)
+    if (i < 0) return
+    d.idx = i
+    const sec = secondsOfStep(i)
+    moveCursor(sec)
+    setPos(sec)
+  }
+
+  function onScoreUp(e: React.PointerEvent<HTMLDivElement>) {
+    const d = dragRef.current
+    dragRef.current = null
+    if (!d) return
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+    const p = playerRef.current
+    if (d.dragging) {
+      if (!p || d.idx < 0) return
+      void (async () => {
+        await d.paused
+        p.seek(secondsOfStep(d.idx))
+        if (d.wasPlaying) await p.resume()
+      })()
+      return
+    }
+    // 그냥 누름: 초록 막대를 누르면 일시정지·이어서 재생, 다른 곳을 누르면 그 위치부터 재생
+    if (d.onBar) {
+      togglePlay()
+      return
+    }
+    const i = stepAtPoint(e.clientX, e.clientY)
+    if (i >= 0) jumpTo(i)
   }
 
   function stopPlay() {
@@ -265,7 +394,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
       .load(xml)
       .then(() => {
         if (cancelled) return
-        stepsRef.current = draw(osmd, xml, zoomRef.current, fitRef)
+        stepsRef.current = draw(osmd, xml, zoomRef.current, fitRef, placesRef)
         setStatus('ready')
       })
       .catch((e: unknown) => {
@@ -403,13 +532,14 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
       <div
         ref={boxRef}
         className={`overflow-auto rounded-lg border border-slate-800 bg-slate-900 p-2 ${
-          playState === 'playing' || playState === 'paused' ? 'cursor-pointer' : ''
+          status === 'ready' ? 'cursor-pointer' : ''
         }`}
         style={{ maxHeight: '75vh' }}
-        // 재생 중에 악보를 누르면 일시정지, 일시정지 중에 누르면 이어서 재생 (멈춘 상태에서는 아무 일도 없다)
-        onClick={() => {
-          if (playState === 'playing' || playState === 'paused') togglePlay()
-        }}
+        // 악보를 누르면 그 위치부터 재생, 초록 막대를 누르면 일시정지·이어서 재생, 막대를 끌면 위치를 옮긴다
+        onPointerDown={onScoreDown}
+        onPointerMove={onScoreMove}
+        onPointerUp={onScoreUp}
+        onPointerCancel={() => (dragRef.current = null)}
         data-testid="score-box"
       >
         <div ref={hostRef} data-testid="score-view" />
