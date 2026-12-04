@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.60.3',
+    date: '2026-12-05',
+    changes: [
+      '[재생] 초록 막대를 끌 때 화면이 따라 움직여 막대가 오른쪽으로 빠지던 문제를 고침 (끄는 동안은 자동 스크롤을 하지 않음)',
+    ],
+  },
+  {
     version: '1.60.2',
     date: '2026-12-05',
     changes: [

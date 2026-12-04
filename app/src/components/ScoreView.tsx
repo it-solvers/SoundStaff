@@ -144,7 +144,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
   const [notice, setNotice] = useState('')
 
   /** 지금 재생 위치에 맞는 악보 칸으로 커서를 옮기고, 화면 밖이면 스크롤한다 */
-  function moveCursor(sec: number) {
+  function moveCursor(sec: number, follow = true) {
     lastPos.current = sec
     const osmd = osmdRef.current
     const steps = stepsRef.current
@@ -169,7 +169,8 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     }
     const box = boxRef.current
     const el = osmd.cursor.cursorElement
-    if (box && el) {
+    // 막대를 끄는 동안은 화면을 따라 움직이지 않는다 (악보가 밀리면 누른 곳이 달라져 막대가 계속 도망간다)
+    if (follow && box && el) {
       const r = el.getBoundingClientRect()
       const b = box.getBoundingClientRect()
       const outY = r.top < b.top + 20 || r.bottom > b.bottom - 20
@@ -336,7 +337,7 @@ export default function ScoreView({ xml, model }: { xml: string; model: ScoreMod
     if (i < 0) return
     d.idx = i
     const sec = secondsOfStep(i)
-    moveCursor(sec)
+    moveCursor(sec, false)
     setPos(sec)
   }
 
