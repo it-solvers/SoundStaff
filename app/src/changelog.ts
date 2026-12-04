@@ -12,6 +12,11 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.57.1',
+    date: '2026-12-05',
+    changes: ['[화면] 설정의 [코드 이름 표기]를 [악보 방식] 바로 위로 옮김'],
+  },
+  {
     version: '1.57.0',
     date: '2026-12-05',
     changes: [
