@@ -37,9 +37,9 @@ function fakeCtx() {
   return { ctx: ctx as unknown as BaseAudioContext, made }
 }
 
-describe('재생 소리 (합성음 6종 + 화면 이름)', () => {
-  it('소리는 악기별 소리 + 실제 피아노 + 합성음 6종이고 기본은 악기별 소리다', () => {
-    expect(SYNTH_TIMBRE_IDS).toEqual(['piano', 'organ', 'strings', 'flute', 'bell', 'harpsichord'])
+describe('재생 소리 (합성음 7종 + 화면 이름)', () => {
+  it('소리는 악기별 소리 + 실제 피아노 + 합성음 7종이고 기본은 악기별 소리다', () => {
+    expect(SYNTH_TIMBRE_IDS).toEqual(['piano', 'organ', 'strings', 'flute', 'bell', 'harpsichord', 'guitar'])
     expect(TIMBRE_IDS).toEqual(['auto', 'grandPiano', ...SYNTH_TIMBRE_IDS])
     expect(DEFAULT_TIMBRE).toBe('auto')
   })

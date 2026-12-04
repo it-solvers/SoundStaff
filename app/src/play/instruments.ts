@@ -4,14 +4,7 @@
  */
 import { TIMBRES, type Timbre } from './synth'
 
-const nylonGuitar: Timbre = {
-  harmonics: [0, 1, 0.6, 0.45, 0.2, 0.12, 0.08, 0.04],
-  attack: 0.004,
-  level: 0.5,
-  sustain: 0.08,
-  decay: (midi) => 0.25 + Math.max(0, 84 - midi) / 90,
-  release: 0.08,
-}
+const nylonGuitar: Timbre = TIMBRES.guitar
 
 /** 합성음 설계표. 선택칸의 합성음과 같은 것은 그대로 쓰고, 계열마다 필요한 것을 더한다 */
 export const INSTRUMENT_TIMBRES = {
@@ -20,6 +13,8 @@ export const INSTRUMENT_TIMBRES = {
   flute: TIMBRES.flute,
   bell: TIMBRES.bell,
   harpsichord: TIMBRES.harpsichord,
+  /** 선택칸의 기타 */
+  guitar: TIMBRES.guitar,
   /** 실제 피아노를 불러오지 못했을 때의 대신 소리 */
   piano: TIMBRES.piano,
   electricPiano: {

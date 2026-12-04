@@ -12,6 +12,11 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.56.0',
+    date: '2026-12-05',
+    changes: ['[재생] 재생 소리 선택에 합성 기타를 추가함 (나일론 기타 소리)'],
+  },
+  {
     version: '1.55.0',
     date: '2026-12-05',
     changes: [

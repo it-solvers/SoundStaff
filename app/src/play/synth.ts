@@ -3,9 +3,9 @@ import type { PlayNote } from './timeline'
 
 export const midiToHz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 
-/** 합성음 6종 */
-export type SynthTimbreId = 'piano' | 'organ' | 'strings' | 'flute' | 'bell' | 'harpsichord'
-/** 재생 소리: 악기별 소리(MIDI 악기 번호에 따름) + 실제 피아노(녹음 샘플) + 합성음 6종 */
+/** 합성음 7종 */
+export type SynthTimbreId = 'piano' | 'organ' | 'strings' | 'flute' | 'bell' | 'harpsichord' | 'guitar'
+/** 재생 소리: 악기별 소리(MIDI 악기 번호에 따름) + 실제 피아노(녹음 샘플) + 합성음 7종 */
 export type TimbreId = 'auto' | 'grandPiano' | SynthTimbreId
 
 /** 합성음 하나의 설계. 외부 음원 파일 없이 배음 구성과 소리 크기 변화로 악기 느낌을 낸다. */
@@ -85,6 +85,15 @@ export const TIMBRES: Record<SynthTimbreId, Timbre> = {
     sustain: 0.12,
     decay: () => 0.18,
     release: 0.05,
+  },
+  // 나일론 기타: 튕기자마자 최대가 되고 줄이 울리다 서서히 사라진다 (높은 음일수록 빨리 사라진다)
+  guitar: {
+    harmonics: [0, 1, 0.6, 0.45, 0.2, 0.12, 0.08, 0.04],
+    attack: 0.004,
+    level: 0.5,
+    sustain: 0.08,
+    decay: (midi) => 0.25 + Math.max(0, 84 - midi) / 90,
+    release: 0.08,
   },
 }
 
