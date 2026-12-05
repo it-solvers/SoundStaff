@@ -12,6 +12,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.60.5',
+    date: '2026-12-05',
+    changes: [
+      '[변환] 폰과 태블릿에서도 음원(mp3, wav, m4a, ogg, flac)을 악보로 변환할 수 있게 제한을 풀고, 폰·태블릿에서 MIDI와 음원 업로드·변환 안내를 모바일에 맞게 고침',
+      '[공유] 링크를 보낼 때 앱 설명과 1200×630 대표 이미지가 나오도록 한국어·영어 페이지의 공유 메타데이터를 추가함',
+    ],
+  },
+  {
     version: '1.60.4',
     date: '2026-12-05',
     changes: [
