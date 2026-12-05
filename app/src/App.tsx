@@ -117,40 +117,34 @@ export default function App() {
       problems.push(...read.flatMap((r) => (r.ok ? [] : [{ fileName: r.fileName, error: r.error }])))
       setFailed([...problems])
 
-      // 음원은 PC에서만 분석한다. 폰·태블릿에서는 안내만 한다 (기획서 6.1장)
-      if (phone) {
-        problems.push(...audio.map((f) => ({ fileName: f.name.normalize('NFC'), error: t.errors.phoneAudio })))
-        setFailed([...problems])
-      } else {
-        for (const file of audio) {
-          const ctrl = new AbortController()
-          abortRef.current = ctrl
-          setAnalysis({ fileName: file.name.normalize('NFC'), stage: 'decode', vocalsOnly })
-          try {
-            const info = await analyzeAudioFile(
-              file,
-              (stage, percent) => setAnalysis({ fileName: file.name.normalize('NFC'), stage, percent, vocalsOnly }),
-              ctrl.signal,
-              { vocalsOnly },
-            )
-            setFiles((prev) => [...prev, info])
-            // 분석이 끝나면 바로 주 멜로디 악보를 만들어 하단에 보여 준다 (기획서 5장 7번)
-            const item: OutputItem = { id: info.id, label: info.fileName, info, warnings: [] }
-            setResults((prev) => ({ ...prev, [info.id]: buildState(item, {}) }))
-            setSelectedId(info.id)
-          } catch (e) {
-            if (e instanceof AnalysisCancelled) {
-              problems.push({ fileName: file.name.normalize('NFC'), error: t.audio.cancelled })
-              setFailed([...problems])
-              break
-            }
-            problems.push({ fileName: file.name.normalize('NFC'), error: reportError(e) })
+      for (const file of audio) {
+        const ctrl = new AbortController()
+        abortRef.current = ctrl
+        setAnalysis({ fileName: file.name.normalize('NFC'), stage: 'decode', vocalsOnly })
+        try {
+          const info = await analyzeAudioFile(
+            file,
+            (stage, percent) => setAnalysis({ fileName: file.name.normalize('NFC'), stage, percent, vocalsOnly }),
+            ctrl.signal,
+            { vocalsOnly },
+          )
+          setFiles((prev) => [...prev, info])
+          // 분석이 끝나면 바로 주 멜로디 악보를 만들어 하단에 보여 준다 (기획서 5장 7번)
+          const item: OutputItem = { id: info.id, label: info.fileName, info, warnings: [] }
+          setResults((prev) => ({ ...prev, [info.id]: buildState(item, {}) }))
+          setSelectedId(info.id)
+        } catch (e) {
+          if (e instanceof AnalysisCancelled) {
+            problems.push({ fileName: file.name.normalize('NFC'), error: t.audio.cancelled })
             setFailed([...problems])
+            break
           }
+          problems.push({ fileName: file.name.normalize('NFC'), error: reportError(e) })
+          setFailed([...problems])
         }
-        setAnalysis(null)
-        abortRef.current = null
       }
+      setAnalysis(null)
+      abortRef.current = null
     } catch (e) {
       setFailed([{ fileName: '', error: reportError(e) }])
     } finally {
@@ -230,7 +224,7 @@ export default function App() {
       <div className="mx-auto flex min-h-screen max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6">
         <div>
           <p className="text-sm text-slate-300" data-testid="tagline">
-            {phone ? t.taglineMidiOnly : t.tagline}
+            {t.tagline}
           </p>
           {!phone && (
             <section
@@ -264,12 +258,11 @@ export default function App() {
         ) : (
           <>
             <UsageGuide current={step} />
-            <AudioNotes phone={phone} />
+            <AudioNotes />
             {/* MIDI 첨부와 음원 분석 카드를 PC에서는 좌우로, 폰·태블릿에서는 위아래로 배치한다 */}
             <div className={phone ? 'flex flex-col gap-4' : 'grid gap-4 md:grid-cols-2'} data-testid="upload-cards">
-              <UploadZone disabled={loading} phone={phone} onFiles={handleFiles} />
+              <UploadZone disabled={loading} onFiles={handleFiles} />
               <AudioUpload
-                phone={phone}
                 disabled={loading}
                 vocalsOnly={vocalsOnly}
                 onVocalsOnly={setVocalsOnly}

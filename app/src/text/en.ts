@@ -21,7 +21,7 @@ export const en: Messages = {
     ],
     note: 'A score from audio is a draft with wrong or missing notes to correct. For an accurate score or part scores, use a MIDI file.',
   },
-  taglineMidiOnly: 'Turn MIDI files into sheet music. Your files never leave your device.',
+  taglineMidiOnly: 'Turn MIDI and audio files into sheet music. Your files never leave your device.',
 
   /** 만든 악보의 화면 아래·PDF 아래에 적는 문구 */
   nonCommercial: {
@@ -40,7 +40,7 @@ export const en: Messages = {
     steps: [
       {
         title: 'Add MIDI or audio',
-        desc: 'Drop files or press [Choose files] and the score is made. Audio (mp3, wav, etc.) works on a computer only.',
+        desc: 'Drop files or press [Choose files] and the score is made. Audio (mp3, wav, etc.) can also be converted on mobile.',
       },
       {
         title: 'Refine the score (optional)',
@@ -55,16 +55,16 @@ export const en: Messages = {
     short: ['Add', 'Refine', 'Save', 'Edit'],
     barLabel: (title: string, desc: string) => `${title}: ${desc}`,
     footer:
-      'Phones and tablets can only convert MIDI; please analyze audio on a computer. To edit a score, move files saved on a phone to a computer and open them in a notation program.',
+      'Phones and tablets can convert both MIDI and audio. Long files or voice separation may require more memory and processing time.',
   },
 
   upload: {
     drop: 'Drop MIDI or audio files here, or choose them with the button below',
-    dropMidiOnly: 'Drop MIDI files here, or choose them with the button below',
+    dropMidiOnly: 'Drop MIDI or audio files here, or choose them with the button below',
     hint: 'You can add several files at once (MIDI: .mid, .midi up to 5MB each / audio: up to 50MB, 10 minutes)',
-    hintMidiOnly: 'You can add several files at once (.mid, .midi · up to 5MB each)',
+    hintMidiOnly: 'You can add several files at once',
     button: 'Choose files',
-    reading: 'Reading MIDI files…',
+    reading: 'Reading files…',
   },
 
   theme: {
@@ -76,7 +76,6 @@ export const en: Messages = {
 
   audio: {
     heading: 'Audio analysis',
-    pcOnly: 'Computer only',
     button: 'Choose audio files',
     hint: '.mp3, .wav, .m4a, .ogg, .flac · up to 50MB, 10 minutes · use when you have no MIDI',
     warning: 'Only the main melody was written from the audio. Add chords and accompaniment in your own arrangement.',
@@ -119,7 +118,7 @@ export const en: Messages = {
         desc: 'Writes only the most prominent melody line. Depending on the song, wrong notes may be picked.',
       },
     },
-    phone: 'Please analyze audio on a computer.',
+    phone: 'Audio analysis is available on mobile.',
     separateNote: 'Audio results always get one score per file, whatever the output unit is.',
     trackName: 'Melody',
     trackRight: 'Right hand (high)',
@@ -370,8 +369,8 @@ export const en: Messages = {
     analysisFailed: 'Audio analysis failed. Try a shorter file or use a computer.',
     audioTooBig: (mb: string, maxMb: number) => `The audio file is too large (${mb}MB). The limit is ${maxMb}MB.`,
     audioTooLong: (maxMin: number) => `The audio is too long. The limit is ${maxMin} minutes.`,
-    noMemory: 'The browser may run out of memory. Try a shorter file or use a computer.',
-    phoneAudio: 'Please analyze audio on a computer.',
+    noMemory: 'The browser may run out of memory. Try a shorter file.',
+    phoneAudio: 'Audio analysis is available on mobile.',
     silent: 'The audio is silent or too quiet to analyze.',
     noDetected:
       'No notes were found. Check that the audio is not too quiet or just noise, and try a vocal file or MIDI.',

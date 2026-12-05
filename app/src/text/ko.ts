@@ -22,8 +22,7 @@ export const ko = {
     ],
     note: '음원 악보는 틀리거나 빠진 음이 있어 고쳐 써야 하는 초안입니다. 정확한 악보나 파트 악보가 필요하면 MIDI 파일을 쓰세요.',
   },
-  /** 폰·태블릿: 음원 분석을 제공하지 않으므로 MIDI만 소개한다 */
-  taglineMidiOnly: 'MIDI 파일을 악보로 바꿔 줍니다. 파일은 내 기기를 떠나지 않습니다.',
+  taglineMidiOnly: 'MIDI와 음원 파일을 악보로 바꿔 줍니다. 파일은 내 기기를 떠나지 않습니다.',
 
   /** 만든 악보의 화면 아래·PDF 아래에 적는 문구 */
   nonCommercial: {
@@ -43,7 +42,7 @@ export const ko = {
     steps: [
       {
         title: 'MIDI 또는 음원 첨부',
-        desc: '파일을 끌어다 놓거나 [파일 선택]을 누르면 악보가 만들어집니다. 음원(mp3, wav 등)은 PC에서만 됩니다.',
+        desc: '파일을 끌어다 놓거나 [파일 선택]을 누르면 악보가 만들어집니다. 음원(mp3, wav 등)도 모바일에서 변환할 수 있습니다.',
       },
       {
         title: '악보 다듬기 (선택)',
@@ -59,16 +58,16 @@ export const ko = {
     short: ['첨부', '다듬기', '저장', '편집'],
     barLabel: (title: string, desc: string) => `${title}: ${desc}`,
     footer:
-      '폰·태블릿에서는 MIDI 변환만 쓸 수 있고, 음원 분석은 PC에서 이용해 주세요. 악보를 고치려면 폰에서 받은 파일을 PC로 옮겨 악보 프로그램에서 여세요.',
+      '폰·태블릿에서도 MIDI와 음원을 변환할 수 있습니다. 긴 음원이나 보컬 분리 기능은 메모리와 처리 시간이 더 필요할 수 있습니다.',
   },
 
   upload: {
     drop: 'MIDI 또는 음원 파일을 끌어다 놓거나 아래 버튼으로 선택하세요',
-    dropMidiOnly: 'MIDI 파일을 끌어다 놓거나 아래 버튼으로 선택하세요',
+    dropMidiOnly: 'MIDI 또는 음원 파일을 끌어다 놓거나 아래 버튼으로 선택하세요',
     hint: '여러 파일을 한 번에 첨부할 수 있습니다 (MIDI: .mid, .midi 파일당 최대 5MB / 음원: 최대 50MB, 10분)',
-    hintMidiOnly: '여러 파일을 한 번에 첨부할 수 있습니다 (.mid, .midi · 파일당 최대 5MB)',
+    hintMidiOnly: '여러 파일을 한 번에 첨부할 수 있습니다',
     button: '파일 선택',
-    reading: 'MIDI 파일을 읽는 중…',
+    reading: '파일을 읽는 중…',
   },
 
   /** 음원(mp3, wav 등) 분석 — 기획서 8.5장 */
@@ -81,7 +80,6 @@ export const ko = {
 
   audio: {
     heading: '음원 파일 분석',
-    pcOnly: 'PC 전용',
     button: '음원 파일 선택',
     hint: '.mp3, .wav, .m4a, .ogg, .flac · 최대 50MB, 10분 · MIDI가 없을 때 쓰세요',
     /** 멜로디만 방식 */
@@ -127,7 +125,7 @@ export const ko = {
         desc: '가장 두드러진 선율 한 줄만 만듭니다. 곡에 따라 엉뚱한 음이 골라질 수 있습니다.',
       },
     },
-    phone: '음원 분석은 PC에서 이용해 주세요.',
+    phone: '모바일에서도 음원 분석을 사용할 수 있습니다.',
     separateNote: '음원 분석 결과는 출력 단위와 상관없이 파일마다 따로 악보를 만듭니다.',
     trackName: 'Melody',
     trackRight: '오른손 (높은 음)',
@@ -368,11 +366,11 @@ export const ko = {
     unsupportedFormat: '지원하는 형식: mid, midi, mp3, wav, m4a, ogg, flac',
     separationFailed:
       '목소리 분리에 실패했습니다. [목소리만 분리해서 만들기]를 끄고 다시 시도하거나, 더 짧은 파일을 써 주세요.',
-    analysisFailed: '음원 분석에 실패했습니다. 더 짧은 파일로 시도하거나 PC에서 이용해 주세요.',
+    analysisFailed: '음원 분석에 실패했습니다. 더 짧은 파일로 시도해 주세요.',
     audioTooBig: (mb: string, maxMb: number) => `음원 파일이 너무 큽니다 (${mb}MB). 최대 ${maxMb}MB까지 지원합니다.`,
     audioTooLong: (maxMin: number) => `음원이 너무 깁니다. 최대 ${maxMin}분까지 지원합니다.`,
-    noMemory: '브라우저 메모리가 부족할 수 있습니다. 더 짧은 파일로 시도하거나 PC에서 이용해 주세요.',
-    phoneAudio: '음원 분석은 PC에서 이용해 주세요.',
+    noMemory: '브라우저 메모리가 부족할 수 있습니다. 더 짧은 파일로 시도해 주세요.',
+    phoneAudio: '모바일에서도 음원 분석을 사용할 수 있습니다.',
     silent: '음원이 무음이거나 소리가 너무 작아 분석할 수 없습니다.',
     noDetected: '음을 찾지 못했습니다. 소리가 너무 작거나 잡음뿐인지 확인하고, 보컬 파일이나 MIDI로 시도해 주세요.',
     empty: '빈 파일입니다.',
